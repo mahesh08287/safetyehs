@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EHS Guardian Pro - Enterprise Safety Management Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prop-types/15.8.1/prop-types.min.js"></script>
+  <script src="https://unpkg.com/recharts@2.10.3/umd/Recharts.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.10/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script>
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+  </script>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+    const {
+      BarChart,
+      Bar,
+      XAxis,
+      YAxis,
+      Tooltip,
+      ResponsiveContainer,
+      PieChart,
+      Pie,
+      Cell,
+      Legend,
+      CartesianGrid,
+    } = Recharts;
+
+    const Icon = ({ path, className = 'w-4 h-4' }) => (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+      >
+        {path}
+      </svg>
+    );
+
+    const Icons = {
+      Shield: (p) => <Icon {...p} path={<><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></>} />,
+      Dashboard: (p) => <Icon {...p} path={<><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></>} />,
+      Upload: (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>} />,
+      File: (p) => <Icon {...p} path={<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></>} />,
+      Trash: (p) => <Icon {...p} path={<><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>} />,
+      Users: (p) => <Icon {...p} path={<><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />,
+      Layers: (p) => <Icon {...p} path={<><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></>} />,
+      Folder: (p) => <Icon {...p} path={<><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></>} />,
+      Database: (p) => <Icon {...p} path={<><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></>} />,
+      UserCheck: (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><polyline points="17 11 19 13 23 9"/></>} />,
+      Logout: (p) => <Icon {...p} path={<><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></>} />,
+      Eye: (p) => <Icon {...p} path={<><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>} />,
+      CheckCircle: (p) => <Icon {...p} path={<><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></>} />,
+      Refresh: (p) => <Icon {...p} path={<><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></>} />,
+      Sun: (p) => <Icon {...p} path={<><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></>} />,
+      Moon: (p) => <Icon {...p} path={<><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></>} />,
+    };
+
+    const SUPER_ADMIN_EMAIL = 'mahesh08287@gmail.com';
+
+    const INITIAL_USERS = [
+      {
+        userId: 'usr-admin-01',
+        name: 'Mahesh (Super Admin)',
+        email: 'mahesh08287@gmail.com',
+        password: 'Admin@123',
+        assignedProjects: ['ALL'],
+        role: 'Admin',
+        status: 'Active',
+      },
+      {
+        userId: 'usr-ldr-01',
+        name: 'Suresh S',
+        email: 'suresh.s@safety.com',
+        password: 'User@123',
+        assignedProjects: ['Project A - Chennai Metro', 'Project B - OMR IT Park'],
+        role: 'User',
+        status: 'Active',
+      },
+      {
+        userId: 'usr-ldr-02',
+        name: 'Priya Nair',
+        email: 'priya.nair@safety.com',
+        password: 'User@123',
+        assignedProjects: ['Project Q - Sriperumbudur Plant', 'Project P - Ennore Port'],
+        role: 'User',
+        status: 'Active',
+      },
+      {
+        userId: 'usr-ldr-03',
+        name: 'Karthik Raja',
+        email: 'karthik.r@safety.com',
+        password: 'User@123',
+        assignedProjects: ['Project M - Coimbatore Bypass', 'Project N - Hosur Hub'],
+        role: 'User',
+        status: 'Active',
+      },
+    ];
+
+    const INITIAL_CATEGORIES = [
+      { categoryId: 'cat-1', categoryName: 'Near Miss', status: 'Active', color: '#f59e0b' },
+      { categoryId: 'cat-2', categoryName: 'First Aid', status: 'Active', color: '#10b981' },
+      { categoryId: 'cat-3', categoryName: 'Minor Accident', status: 'Active', color: '#3b82f6' },
+      { categoryId: 'cat-4', categoryName: 'Major Accident', status: 'Active', color: '#f97316' },
+      { categoryId: 'cat-5', categoryName: 'Dangerous Occurrence', status: 'Active', color: '#a855f7' },
+      { categoryId: 'cat-6', categoryName: 'Fatal', status: 'Active', color: '#ef4444' },
+      { categoryId: 'cat-7', categoryName: 'Score Card', status: 'Active', color: '#06b6d4' },
+    ];
+
+    const INITIAL_PROJECTS = [
+      'Project A - Chennai Metro',
+      'Project B - OMR IT Park',
+      'Project Q - Sriperumbudur Plant',
+      'Project P - Ennore Port',
+      'Project M - Coimbatore Bypass',
+      'Project N - Hosur Hub',
+    ];
+
+    const INITIAL_YEARS = ['2025', '2026', '2027'];
+    const MONTHS = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December',
+    ];
+
+    const INITIAL_RECORDS = [
+      {
+        recordId: 'rec-101',
+        trackingId: 'SAF-2026-NOV-1024',
+        category: 'Near Miss',
+        project: 'Project A - Chennai Metro',
+        year: '2026',
+        month: 'November',
+        fileName: 'Scaffolding_Guardrail_NearMiss.pdf',
+        fileType: 'application/pdf',
+        fileSize: '420 KB',
+        driveFileId: '1A2B3C4D5E6F_Suresh_NM',
+        drivePath: 'Safety_Cloud_Repository / Suresh S / 2026 / November / Near Miss / SAF-2026-NOV-1024_Scaffolding_Guardrail_NearMiss.pdf',
+        userEmail: 'suresh.s@safety.com',
+        userName: 'Suresh S',
+        status: 'Active',
+        deleteReason: '',
+        uploadedAt: '2026-11-18 10:45 AM',
+      },
+      {
+        recordId: 'rec-102',
+        trackingId: 'SAF-2026-NOV-2190',
+        category: 'Score Card',
+        project: 'Project B - OMR IT Park',
+        year: '2026',
+        month: 'November',
+        fileName: 'Monthly_EHS_ScoreCard_Nov2026.xlsx',
+        fileType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        fileSize: '310 KB',
+        driveFileId: '1A2B3C4D5E6F_Suresh_SC',
+        drivePath: 'Safety_Cloud_Repository / Suresh S / 2026 / November / Score Card / SAF-2026-NOV-2190_Monthly_EHS_ScoreCard_Nov2026.xlsx',
+        userEmail: 'suresh.s@safety.com',
+        userName: 'Suresh S',
+        status: 'Delete_Requested',
+        deleteReason: 'Uploaded draft version by mistake; revised score card uploaded separately.',
+        uploadedAt: '2026-11-21 03:15 PM',
+      },
+    ];
+
+    const STORAGE_KEYS = {
+      USERS: 'ehs_pro_users_v3',
+      CATEGORIES: 'ehs_pro_categories_v3',
+      PROJECTS: 'ehs_pro_projects_v3',
+      YEARS: 'ehs_pro_years_v3',
+      RECORDS: 'ehs_pro_records_v3',
+      SESSION: 'ehs_pro_session_v3',
+      GAS_URL: 'ehs_pro_gas_url_v3',
+      ROOT_FOLDER: 'ehs_pro_root_folder_v3',
+      THEME: 'ehs_pro_theme_v3',
+    };
+
+    function loadState(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    async function copyTextToClipboard(text) {
+      if (!text) return false;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    function sanitizeDriveId(rawId, rawUrl = '') {
+      const id = String(rawId || '').trim();
+      if (id && !id.startsWith('gdrive_') && id !== 'uploading...') {
+        return id;
+      }
+      const url = String(rawUrl || '').trim();
+      const match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      return match ? match[1] : '';
+    }
+
+    function buildCleanDriveUrls(rawId, rawUrl = '') {
+      const cleanId = sanitizeDriveId(rawId, rawUrl);
+      if (!cleanId) {
+        return {
+          cleanId: '',
+          viewUrl: rawUrl && !rawUrl.includes('gdrive_') ? rawUrl : '',
+          downloadUrl: '',
+        };
+      }
+      return {
+        cleanId,
+        viewUrl: `https://drive.google.com/file/d/${cleanId}/preview`,
+        downloadUrl: `https://drive.google.com/uc?export=download&id=${cleanId}`,
+      };
+    }
+
+    // IndexedDB for local binary file previews
+    const IDB_NAME = 'EHS_Guardian_FileStore';
+    const IDB_STORE = 'file_blobs';
+    function openFileDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+            req.result.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function saveFileBlob(id, dataUrl) {
+      if (!dataUrl) return;
+      try {
+        const db = await openFileDB();
+        await new Promise((res, rej) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(dataUrl, id);
+          tx.oncomplete = res;
+          tx.onerror = rej;
+        });
+      } catch {}
+    }
+    async function getFileBlob(id) {
+      try {
+        const db = await openFileDB();
+        return await new Promise((res, rej) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(id);
+          req.onsuccess = () => res(req.result || null);
+          req.onerror = () => rej(req.error);
+        });
+      } catch {
+        return null;
+      }
+    }
+
+    function App() {
+      const [users, setUsers] = useState(() => loadState(STORAGE_KEYS.USERS, INITIAL_USERS));
+      const [categories, setCategories] = useState(() => loadState(STORAGE_KEYS.CATEGORIES, INITIAL_CATEGORIES));
+      const [projects, setProjects] = useState(() => loadState(STORAGE_KEYS.PROJECTS, INITIAL_PROJECTS));
+      const [years, setYears] = useState(() => loadState(STORAGE_KEYS.YEARS, INITIAL_YEARS));
+      const [records, setRecords] = useState(() => loadState(STORAGE_KEYS.RECORDS, INITIAL_RECORDS));
+      const [sessionEmail, setSessionEmail] = useState(() => loadState(STORAGE_KEYS.SESSION, null));
+      const [gasWebAppUrl, setGasWebAppUrl] = useState(() => {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const cloudParam = params.get('cloud');
+          if (cloudParam && cloudParam.startsWith('https://script.google.com/')) {
+            localStorage.setItem(STORAGE_KEYS.GAS_URL, JSON.stringify(cloudParam));
+            return cloudParam;
+          }
+        } catch {}
+        return loadState(STORAGE_KEYS.GAS_URL, '');
+      });
+      const [rootFolderName, setRootFolderName] = useState(() =>
+        loadState(STORAGE_KEYS.ROOT_FOLDER, 'Safety_Cloud_Repository')
+      );
+      const [theme, setTheme] = useState(() => loadState(STORAGE_KEYS.THEME, 'dark'));
+      const [isCloudSyncing, setIsCloudSyncing] = useState(false);
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [impersonatedUserId, setImpersonatedUserId] = useState(null);
+      const [toast, setToast] = useState(null);
+      const [previewRecord, setPreviewRecord] = useState(null);
+      const [deleteModalRecord, setDeleteModalRecord] = useState(null);
+      const [deleteReasonInput, setDeleteReasonInput] = useState('');
+
+      const pausePollUntilRef = useRef(0);
+      const pendingCloudIdsRef = useRef(new Set());
+      const recordsRef = useRef(records);
+      useEffect(() => {
+        recordsRef.current = records;
+      }, [records]);
+
+      const isLight = theme === 'light';
+      const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+          localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(categories));
+          localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(projects));
+          localStorage.setItem(STORAGE_KEYS.YEARS, JSON.stringify(years));
+          localStorage.setItem(STORAGE_KEYS.SESSION, JSON.stringify(sessionEmail));
+          localStorage.setItem(STORAGE_KEYS.GAS_URL, JSON.stringify(gasWebAppUrl));
+          localStorage.setItem(STORAGE_KEYS.ROOT_FOLDER, JSON.stringify(rootFolderName));
+          localStorage.setItem(STORAGE_KEYS.THEME, JSON.stringify(theme));
+          const lightRecs = records.map(({ previewDataUrl, ...meta }) => ({
+            ...meta,
+            hasBlob: Boolean(previewDataUrl || meta.hasBlob),
+          }));
+          localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(lightRecs));
+        } catch {}
+      }, [users, categories, projects, years, records, sessionEmail, gasWebAppUrl, rootFolderName, theme]);
+
+      const showToast = (message, type = 'success') => {
+        setToast({ message, type });
+        setTimeout(() => setToast(null), 4000);
+      };
+
+      const postToGasWebApp = async (payloadObj) => {
+        if (!gasWebAppUrl) return { ok: false, error: 'Web App URL not set' };
+        const jsonBody = JSON.stringify(payloadObj);
+        try {
+          const response = await fetch(gasWebAppUrl, {
+            method: 'POST',
+            credentials: 'omit',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: jsonBody,
+          });
+          const text = await response.text();
+          try {
+            return JSON.parse(text);
+          } catch {
+            return { ok: response.ok };
+          }
+        } catch (err) {
+          try {
+            const iframeName = `gas_frame_${Date.now()}`;
+            const iframe = document.createElement('iframe');
+            iframe.name = iframeName;
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = gasWebAppUrl;
+            form.target = iframeName;
+            form.enctype = 'text/plain';
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'payload';
+            input.value = jsonBody;
+            form.appendChild(input);
+            document.body.appendChild(form);
+            form.submit();
+            setTimeout(() => {
+              try {
+                document.body.removeChild(form);
+                document.body.removeChild(iframe);
+              } catch {}
+            }, 10000);
+            return { ok: true, fallback: true };
+          } catch (e2) {
+            return { ok: false, error: String(err) };
+          }
+        }
+      };
+
+      const syncStateToCloud = async (nextState) => {
+        if (!gasWebAppUrl) return;
+        pausePollUntilRef.current = Date.now() + 12000;
+        const sourceRecs = nextState.records || recordsRef.current;
+        const cleanRecords = sourceRecs.map(({ previewDataUrl, ...meta }) => {
+          const { cleanId, viewUrl } = buildCleanDriveUrls(meta.driveFileId, meta.driveViewUrl);
+          return {
+            ...meta,
+            driveFileId: cleanId,
+            driveViewUrl: viewUrl,
+          };
+        });
+        await postToGasWebApp({
+          action: 'SYNC_STATE',
+          users: nextState.users || users,
+          categories: nextState.categories || categories,
+          projects: nextState.projects || projects,
+          years: nextState.years || years,
+          records: cleanRecords,
+        });
+      };
+
+      const pullFromCloud = async (silent = true, force = false) => {
+        if (!gasWebAppUrl) return;
+        if (!force && Date.now() < pausePollUntilRef.current) return;
+        setIsCloudSyncing(true);
+        try {
+          const res = await fetch(`${gasWebAppUrl}?action=GET_ALL&t=${Date.now()}`, {
+            method: 'GET',
+            credentials: 'omit',
+            redirect: 'follow',
+          });
+          const data = JSON.parse(await res.text());
+          if (data && data.ok) {
+            if (Array.isArray(data.users) && data.users.length > 0) setUsers(data.users);
+            if (Array.isArray(data.categories) && data.categories.length > 0) setCategories(data.categories);
+            if (Array.isArray(data.projects) && data.projects.length > 0) setProjects(data.projects);
+            if (Array.isArray(data.years) && data.years.length > 0) setYears(data.years);
+            if (Array.isArray(data.records)) {
+              setRecords((prevLocal) => {
+                const prevMap = new Map(prevLocal.map((r) => [r.recordId, r]));
+                const cloudIds = new Set(data.records.map((r) => r.recordId));
+                const stillUploading = prevLocal.filter(
+                  (r) =>
+                    !cloudIds.has(r.recordId) &&
+                    pendingCloudIdsRef.current.has(r.recordId) &&
+                    r.status !== 'Deleted'
+                );
+                const mergedCloud = data.records.map((cloudRec) => {
+                  const localRec = prevMap.get(cloudRec.recordId) || {};
+                  const cloudUrls = buildCleanDriveUrls(cloudRec.driveFileId, cloudRec.driveViewUrl);
+                  const localUrls = buildCleanDriveUrls(localRec.driveFileId, localRec.driveViewUrl);
+                  const finalCleanId = cloudUrls.cleanId || localUrls.cleanId;
+                  const finalViewUrl = cloudUrls.viewUrl || localUrls.viewUrl;
+                  if (finalCleanId) pendingCloudIdsRef.current.delete(cloudRec.recordId);
+                  return {
+                    ...localRec,
+                    ...cloudRec,
+                    driveFileId: finalCleanId,
+                    driveViewUrl: finalViewUrl,
+                    hasBlob: Boolean(localRec.hasBlob || localRec.previewDataUrl),
+                    fileType: localRec.fileType || cloudRec.fileType,
+                  };
+                });
+                return [...stillUploading, ...mergedCloud];
+              });
+            }
+            if (!silent) showToast(`Synced ${data.records?.length || 0} live record(s) from Google Cloud!`);
+          }
+        } catch {
+        } finally {
+          setIsCloudSyncing(false);
+        }
+      };
+
+      useEffect(() => {
+        if (!gasWebAppUrl) return;
+        pullFromCloud(true, true);
+        const timer = setInterval(() => pullFromCloud(true, false), 10000);
+        return () => clearInterval(timer);
+      }, [gasWebAppUrl]);
+
+      const loggedInUser = useMemo(
+        () => users.find((u) => u.email.toLowerCase() === (sessionEmail || '').toLowerCase()) || null,
+        [users, sessionEmail]
+      );
+      const isActualAdmin = loggedInUser?.role === 'Admin';
+      const effectiveUser = useMemo(() => {
+        if (!loggedInUser) return null;
+        if (isActualAdmin && impersonatedUserId) {
+          const target = users.find((u) => u.userId === impersonatedUserId);
+          if (target) return target;
+        }
+        return loggedInUser;
+      }, [loggedInUser, isActualAdmin, impersonatedUserId, users]);
+      const isAdminView = effectiveUser?.role === 'Admin';
+
+      const scopedRecords = useMemo(() => {
+        if (!effectiveUser) return [];
+        if (isAdminView) return records.filter((r) => r.status !== 'Deleted');
+        return records.filter(
+          (r) =>
+            r.status !== 'Deleted' &&
+            (r.userEmail || '').toLowerCase() === effectiveUser.email.toLowerCase()
+        );
+      }, [records, effectiveUser, isAdminView]);
+
+      const deleteQueueCount = useMemo(
+        () => records.filter((r) => r.status === 'Delete_Requested').length,
+        [records]
+      );
+
+      if (!loggedInUser || !effectiveUser) {
+        return (
+          <LoginScreen
+            users={users}
+            setUsers={setUsers}
+            onLogin={(email, password) => {
+              const found = users.find(
+                (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password
+              );
+              if (!found) return { ok: false, error: 'Invalid email address or password.' };
+              setSessionEmail(found.email);
+              setImpersonatedUserId(null);
+              setActiveTab('dashboard');
+              showToast(`Welcome back, ${found.name}!`);
+              return { ok: true };
+            }}
+            gasWebAppUrl={gasWebAppUrl}
+            postToGasWebApp={postToGasWebApp}
+            showToast={showToast}
+            toast={toast}
+            theme={theme}
+            toggleTheme={toggleTheme}
+          />
+        );
+      }
+
+      const fieldUsersList = users.filter((u) => u.role === 'User');
+
+      const handleUploadRecord = async (payload) => {
+        const monthShort = payload.month.slice(0, 3).toUpperCase();
+        const random4 = Math.floor(1000 + Math.random() * 9000);
+        const trackingId = `SAF-${payload.year}-${monthShort}-${random4}`;
+        const safeFileName = payload.fileName.replace(/\s+/g, '_');
+        const drivePath = `${rootFolderName} / ${effectiveUser.name} / ${payload.year} / ${payload.month} / ${payload.category} / ${trackingId}_${safeFileName}`;
+        const recordId = `rec-${Date.now()}`;
+
+        if (payload.previewDataUrl) await saveFileBlob(recordId, payload.previewDataUrl);
+
+        const newRecord = {
+          recordId,
+          trackingId,
+          category: payload.category,
+          project: payload.project,
+          year: payload.year,
+          month: payload.month,
+          fileName: payload.fileName,
+          fileType: payload.fileType || 'application/pdf',
+          fileSize: payload.fileSize || '250 KB',
+          driveFileId: '',
+          drivePath,
+          driveViewUrl: '',
+          previewDataUrl: payload.previewDataUrl || null,
+          hasBlob: Boolean(payload.previewDataUrl),
+          userEmail: effectiveUser.email,
+          userName: effectiveUser.name,
+          status: 'Active',
+          deleteReason: '',
+          uploadedAt: new Date().toLocaleString('en-IN', {
+            year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit',
+          }),
+        };
+
+        if (gasWebAppUrl) {
+          pausePollUntilRef.current = Date.now() + 25000;
+          pendingCloudIdsRef.current.add(recordId);
+        }
+        setRecords((prev) => [newRecord, ...prev]);
+        setActiveTab('records');
+
+        if (gasWebAppUrl && payload.base64Data) {
+          const sent = await postToGasWebApp({
+            action: 'UPLOAD_FILE',
+            rootFolderName,
+            record: { ...newRecord, previewDataUrl: null },
+            fileName: `${trackingId}_${safeFileName}`,
+            mimeType: payload.fileType,
+            base64Data: payload.base64Data,
+          });
+          if (sent && sent.ok && sent.driveFileId) {
+            const { cleanId, viewUrl } = buildCleanDriveUrls(sent.driveFileId, sent.driveViewUrl);
+            pendingCloudIdsRef.current.delete(recordId);
+            setRecords((prev) => {
+              const updated = prev.map((r) =>
+                r.recordId === recordId ? { ...r, driveFileId: cleanId, driveViewUrl: viewUrl } : r
+              );
+              syncStateToCloud({ records: updated });
+              return updated;
+            });
+            showToast(`Uploaded & synced to Google Drive & Sheet: ${trackingId}`);
+            setTimeout(() => pullFromCloud(true, true), 3000);
+          } else {
+            showToast(`Uploaded (${trackingId}); syncing Google Drive link in background...`);
+            setTimeout(() => pullFromCloud(true, true), 5000);
+            setTimeout(() => pullFromCloud(true, true), 11000);
+            setTimeout(() => pullFromCloud(true, true), 18000);
+          }
+        } else {
+          showToast(`Document archived with Tracking ID: ${trackingId}`);
+        }
+      };
+
+      const handleOpenPreview = async (record) => {
+        const { cleanId, viewUrl } = buildCleanDriveUrls(record.driveFileId, record.driveViewUrl);
+        let blobUrl = record.previewDataUrl || null;
+        if (!blobUrl && record.hasBlob) {
+          blobUrl = await getFileBlob(record.recordId);
+        }
+        setPreviewRecord({
+          ...record,
+          driveFileId: cleanId || record.driveFileId,
+          driveViewUrl: viewUrl,
+          previewDataUrl: blobUrl,
+        });
+      };
+
+      const handleDownloadRecord = async (record) => {
+        let dataUrl = record.previewDataUrl || (record.hasBlob ? await getFileBlob(record.recordId) : null);
+        if (dataUrl) {
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = `${record.trackingId}_${record.fileName}`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          showToast(`Downloading ${record.fileName}...`);
+          return;
+        }
+
+        const { downloadUrl } = buildCleanDriveUrls(record.driveFileId, record.driveViewUrl);
+        if (downloadUrl) {
+          window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+          showToast(`Downloading ${record.fileName} from Google Drive...`);
+          return;
+        }
+
+        showToast('Cloud file is still finalizing on Google Drive — please wait 3 seconds and retry.', 'warning');
+        pullFromCloud(true, true);
+      };
+
+      const handleExportExcel = (rows) => {
+        if (!rows.length) return showToast('No records to export.', 'warning');
+        const headers = ['Tracking ID', 'Category', 'Project', 'Year', 'Month', 'File Name', 'Drive Path', 'User', 'Email', 'Status', 'Uploaded At'];
+        const csv = [
+          headers.join(','),
+          ...rows.map((r) =>
+            [r.trackingId, r.category, r.project, r.year, r.month, r.fileName, r.drivePath, r.userName, r.userEmail, r.status, r.uploadedAt]
+              .map((v) => `"${String(v || '').replace(/"/g, '""')}"`)
+              .join(',')
+          ),
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `EHS_Export_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported ${rows.length} record(s) to Excel/CSV!`);
+      };
+
+      return (
+        <div className={`min-h-screen flex flex-col ${isLight ? 'light-theme bg-slate-100 text-slate-900' : 'bg-slate-950 text-slate-100'}`}>
+          {isLight && (
+            <style>{`
+              .light-theme .bg-slate-950, .light-theme .bg-slate-950\\/70 { background-color: #f8fafc !important; }
+              .light-theme .bg-slate-900, .light-theme .bg-slate-900\\/90, .light-theme .bg-slate-900\\/60 { background-color: #ffffff !important; }
+              .light-theme .bg-slate-800, .light-theme .bg-slate-800\\/60, .light-theme .bg-slate-800\\/35 { background-color: #f1f5f9 !important; }
+              .light-theme .border-slate-800, .light-theme .border-slate-700 { border-color: #e2e8f0 !important; }
+              .light-theme .text-white { color: #0f172a !important; }
+              .light-theme .text-slate-100, .light-theme .text-slate-200 { color: #1e293b !important; }
+              .light-theme .text-slate-300 { color: #334155 !important; }
+              .light-theme .text-slate-400 { color: #64748b !important; }
+              .light-theme .bg-indigo-600, .light-theme .bg-indigo-600 span, .light-theme .bg-emerald-600, .light-theme .bg-emerald-600 span, .light-theme .bg-rose-600 { color: #ffffff !important; }
+            `}</style>
+          )}
+
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 border border-indigo-500/40 text-xs text-indigo-200 shadow-2xl">
+              <Icons.CheckCircle className="w-4 h-4 text-emerald-400" />
+              <span>{toast.message}</span>
+            </div>
+          )}
+
+          <header className="sticky top-0 z-30 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 flex items-center justify-center">
+                <Icons.Shield className="w-5 h-5 text-white" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-base text-white">EHS Guardian Pro</span>
+                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                    {isAdminView ? 'Super Admin' : 'Field Leader'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-400">Enterprise Safety & Incident Compliance Portal</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {gasWebAppUrl && (
+                <button
+                  onClick={() => pullFromCloud(false, true)}
+                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300"
+                >
+                  <Icons.Refresh className={`w-3.5 h-3.5 ${isCloudSyncing ? 'animate-spin' : ''}`} />
+                  <span>{isCloudSyncing ? 'Syncing...' : 'Live Cloud Sync'}</span>
+                </button>
+              )}
+
+              <button
+                onClick={toggleTheme}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200"
+              >
+                {isLight ? <><Icons.Moon className="w-3.5 h-3.5" /><span>Dark</span></> : <><Icons.Sun className="w-3.5 h-3.5 text-amber-400" /><span>Light</span></>}
+              </button>
+
+              {isActualAdmin && (
+                <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5">
+                  <Icons.Eye className="w-3.5 h-3.5 text-indigo-400" />
+                  <select
+                    value={impersonatedUserId || 'ADMIN'}
+                    onChange={(e) => setImpersonatedUserId(e.target.value === 'ADMIN' ? null : e.target.value)}
+                    className="bg-transparent text-xs font-medium text-slate-200 focus:outline-none"
+                  >
+                    <option value="ADMIN" className="bg-slate-900">{loggedInUser.name} (Super Admin)</option>
+                    {fieldUsersList.map((u) => (
+                      <option key={u.userId} value={u.userId} className="bg-slate-900">{u.name} (User View)</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div className="text-right hidden sm:block">
+                <div className="text-xs font-semibold text-white">{effectiveUser.name}</div>
+                <div className="text-[11px] text-slate-400">{effectiveUser.email}</div>
+              </div>
+
+              <button
+                onClick={() => { setSessionEmail(null); setImpersonatedUserId(null); }}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-medium text-slate-200"
+              >
+                <Icons.Logout className="w-3.5 h-3.5" />
+                <span>Logout</span>
+              </button>
+            </div>
+          </header>
+
+          <div className="flex-1 flex flex-col lg:flex-row">
+            <aside className="w-full lg:w-64 lg:shrink-0 lg:sticky lg:top-[65px] lg:h-[calc(100vh-65px)] lg:overflow-y-auto bg-slate-900/60 border-b lg:border-b-0 lg:border-r border-slate-800 p-4 flex flex-col justify-between gap-6">
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Core Navigation</div>
+                <NavBtn active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} icon={Icons.Dashboard} label="Dashboard & Analytics" />
+                <NavBtn active={activeTab === 'upload'} onClick={() => setActiveTab('upload')} icon={Icons.Upload} label="Upload Safety Doc" />
+                <NavBtn active={activeTab === 'records'} onClick={() => setActiveTab('records')} icon={Icons.File} label="Records & History" badge={scopedRecords.length} />
+                <NavBtn active={activeTab === 'profile'} onClick={() => setActiveTab('profile')} icon={Icons.UserCheck} label="My Profile & Sites" />
+
+                {isAdminView && (
+                  <>
+                    <div className="pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3">Admin Governance</div>
+                    <NavBtn active={activeTab === 'delete-queue'} onClick={() => setActiveTab('delete-queue')} icon={Icons.Trash} label="Delete Approval Queue" badge={deleteQueueCount} highlight={deleteQueueCount > 0} />
+                    <NavBtn active={activeTab === 'users'} onClick={() => setActiveTab('users')} icon={Icons.Users} label="Users & Invitations" badge={users.length} />
+                    <NavBtn active={activeTab === 'categories'} onClick={() => setActiveTab('categories')} icon={Icons.Layers} label="Category Master" badge={categories.length} />
+                    <NavBtn active={activeTab === 'projects-years'} onClick={() => setActiveTab('projects-years')} icon={Icons.Folder} label="Projects & Years" />
+                    <NavBtn active={activeTab === 'backend'} onClick={() => setActiveTab('backend')} icon={Icons.Database} label="Backend & Drive Sync" />
+                  </>
+                )}
+              </div>
+
+              <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2">
+                <div className="text-[11px] font-semibold text-slate-300 flex items-center justify-between">
+                  <span>Scope Access</span>
+                  <span className="text-[10px] text-slate-500">{isAdminView ? `${projects.length} Sites` : `${effectiveUser.assignedProjects.length} Sites`}</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {isAdminView ? (
+                    <span className="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">All Enterprise Projects</span>
+                  ) : (
+                    effectiveUser.assignedProjects.map((p) => (
+                      <span key={p} className="text-[10px] px-2 py-0.5 rounded-md bg-slate-900 text-slate-300 border border-slate-800 truncate max-w-full">{p}</span>
+                    ))
+                  )}
+                </div>
+              </div>
+            </aside>
+
+            <main className="flex-1 p-4 lg:p-6 overflow-y-auto">
+              {activeTab === 'dashboard' && (
+                <DashboardView
+                  records={scopedRecords}
+                  categories={categories}
+                  projects={isAdminView ? projects : effectiveUser.assignedProjects}
+                  years={years}
+                  users={fieldUsersList}
+                  isAdmin={isAdminView}
+                  theme={theme}
+                  onOpenUpload={() => setActiveTab('upload')}
+                  onPreviewRecord={handleOpenPreview}
+                  onDownloadRecord={handleDownloadRecord}
+                  onExportExcel={handleExportExcel}
+                />
+              )}
+              {activeTab === 'upload' && (
+                <UploadView
+                  categories={categories}
+                  projects={isAdminView ? projects : effectiveUser.assignedProjects}
+                  years={years}
+                  effectiveUser={effectiveUser}
+                  rootFolderName={rootFolderName}
+                  onUpload={handleUploadRecord}
+                />
+              )}
+              {activeTab === 'records' && (
+                <RecordsView
+                  records={scopedRecords}
+                  categories={categories}
+                  projects={isAdminView ? projects : effectiveUser.assignedProjects}
+                  years={years}
+                  users={fieldUsersList}
+                  isAdmin={isAdminView}
+                  onPreviewRecord={handleOpenPreview}
+                  onDownloadRecord={handleDownloadRecord}
+                  onDeleteRecord={(rec) => {
+                    if (isAdminView) {
+                      const next = records.map((r) => (r.recordId === rec.recordId ? { ...r, status: 'Deleted' } : r));
+                      setRecords(next);
+                      syncStateToCloud({ records: next });
+                      showToast(`Deleted ${rec.trackingId}`);
+                    } else {
+                      setDeleteModalRecord(rec);
+                      setDeleteReasonInput('');
+                    }
+                  }}
+                  onExportExcel={handleExportExcel}
+                />
+              )}
+              {activeTab === 'profile' && (
+                <ProfileView currentUser={effectiveUser} records={scopedRecords} allProjects={projects} isAdmin={isAdminView} />
+              )}
+              {activeTab === 'delete-queue' && isAdminView && (
+                <DeleteQueueView
+                  records={records}
+                  onApprove={(id) => {
+                    const next = records.map((r) => (r.recordId === id ? { ...r, status: 'Deleted' } : r));
+                    setRecords(next);
+                    syncStateToCloud({ records: next });
+                    showToast('Approved & purged record.');
+                  }}
+                  onReject={(id) => {
+                    const next = records.map((r) => (r.recordId === id ? { ...r, status: 'Active', deleteReason: '' } : r));
+                    setRecords(next);
+                    syncStateToCloud({ records: next });
+                    showToast('Rejected delete request; record restored.');
+                  }}
+                  onPreview={handleOpenPreview}
+                />
+              )}
+              {activeTab === 'users' && isAdminView && (
+                <UsersView
+                  users={users}
+                  setUsers={(updater) => {
+                    setUsers((prev) => {
+                      const next = typeof updater === 'function' ? updater(prev) : updater;
+                      syncStateToCloud({ users: next });
+                      return next;
+                    });
+                  }}
+                  projects={projects}
+                  gasWebAppUrl={gasWebAppUrl}
+                  postToGasWebApp={postToGasWebApp}
+                  showToast={showToast}
+                />
+              )}
+              {activeTab === 'categories' && isAdminView && (
+                <CategoriesView
+                  categories={categories}
+                  setCategories={(updater) => {
+                    setCategories((prev) => {
+                      const next = typeof updater === 'function' ? updater(prev) : updater;
+                      syncStateToCloud({ categories: next });
+                      return next;
+                    });
+                  }}
+                  records={records}
+                  showToast={showToast}
+                />
+              )}
+              {activeTab === 'projects-years' && isAdminView && (
+                <ProjectsYearsView
+                  projects={projects}
+                  setProjects={(u) => setProjects((p) => { const n = typeof u === 'function' ? u(p) : u; syncStateToCloud({ projects: n }); return n; })}
+                  years={years}
+                  setYears={(u) => setYears((p) => { const n = typeof u === 'function' ? u(p) : u; syncStateToCloud({ years: n }); return n; })}
+                  users={users}
+                  setUsers={(u) => setUsers((p) => { const n = typeof u === 'function' ? u(p) : u; syncStateToCloud({ users: n }); return n; })}
+                  records={records}
+                  setRecords={(u) => setRecords((p) => { const n = typeof u === 'function' ? u(p) : u; syncStateToCloud({ records: n }); return n; })}
+                  showToast={showToast}
+                />
+              )}
+              {activeTab === 'backend' && isAdminView && (
+                <BackendSetupView
+                  users={users}
+                  categories={categories}
+                  projects={projects}
+                  years={years}
+                  records={records}
+                  gasWebAppUrl={gasWebAppUrl}
+                  setGasWebAppUrl={setGasWebAppUrl}
+                  rootFolderName={rootFolderName}
+                  setRootFolderName={setRootFolderName}
+                  syncStateToCloud={syncStateToCloud}
+                  pullFromCloud={pullFromCloud}
+                  showToast={showToast}
+                />
+              )}
+            </main>
+          </div>
+
+          {previewRecord && (
+            <PreviewModal record={previewRecord} onClose={() => setPreviewRecord(null)} onDownload={() => handleDownloadRecord(previewRecord)} />
+          )}
+
+          {deleteModalRecord && (
+            <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+              <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4">
+                <h3 className="text-base font-bold text-white">Request Deletion ({deleteModalRecord.trackingId})</h3>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!deleteReasonInput.trim()) return;
+                    const next = records.map((r) =>
+                      r.recordId === deleteModalRecord.recordId
+                        ? { ...r, status: 'Delete_Requested', deleteReason: deleteReasonInput.trim() }
+                        : r
+                    );
+                    setRecords(next);
+                    syncStateToCloud({ records: next });
+                    showToast('Delete request submitted to Super Admin.');
+                    setDeleteModalRecord(null);
+                  }}
+                  className="space-y-4"
+                >
+                  <textarea
+                    rows={3}
+                    required
+                    value={deleteReasonInput}
+                    onChange={(e) => setDeleteReasonInput(e.target.value)}
+                    placeholder="Reason for deletion..."
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => setDeleteModalRecord(null)} className="px-4 py-2 rounded-xl bg-slate-800 text-xs text-slate-300">Cancel</button>
+                    <button type="submit" className="px-4 py-2 rounded-xl bg-amber-600 text-xs font-semibold text-white">Submit Request</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    function NavBtn({ active, onClick, icon: IconComp, label, badge, highlight }) {
+      return (
+        <button
+          onClick={onClick}
+          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition ${
+            active ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+          }`}
+        >
+          <span className="flex items-center gap-2.5 truncate">
+            <IconComp className="w-4 h-4 shrink-0" />
+            <span className="truncate">{label}</span>
+          </span>
+          {typeof badge === 'number' && (
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${highlight ? 'bg-rose-500 text-white' : 'bg-slate-800 text-slate-300'}`}>
+              {badge}
+            </span>
+          )}
+        </button>
+      );
+    }
+
+    function LoginScreen({ users, setUsers, onLogin, gasWebAppUrl, postToGasWebApp, showToast, toast, theme, toggleTheme }) {
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('');
+      const [error, setError] = useState('');
+      const [showRecovery, setShowRecovery] = useState(false);
+      const [recoveryEmail, setRecoveryEmail] = useState('');
+      const [recoveryStage, setRecoveryStage] = useState('request');
+      const [newPw, setNewPw] = useState('');
+      const isLight = theme === 'light';
+
+      return (
+        <div className={`min-h-screen flex items-center justify-center p-4 ${isLight ? 'bg-slate-100 text-slate-900' : 'bg-slate-950 text-slate-100'}`}>
+          <button onClick={toggleTheme} className="fixed top-5 right-5 px-3 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-white">
+            {isLight ? 'Dark Mode' : 'Light Mode'}
+          </button>
+          {toast && (
+            <div className="fixed bottom-5 right-5 px-4 py-3 rounded-xl bg-slate-900 border border-indigo-500/40 text-xs text-indigo-200">
+              {toast.message}
+            </div>
+          )}
+          <div className={`max-w-md w-full rounded-2xl p-8 border space-y-5 ${isLight ? 'bg-white border-slate-200' : 'bg-slate-900 border-slate-800'}`}>
+            <div className="text-center space-y-1">
+              <div className="w-12 h-12 rounded-2xl bg-indigo-600 flex items-center justify-center mx-auto mb-2">
+                <Icons.Shield className="w-6 h-6 text-white" />
+              </div>
+              <h1 className="text-xl font-bold">EHS Guardian Pro</h1>
+              <p className="text-xs text-slate-400">Enterprise Safety & Incident Management Portal</p>
+            </div>
+
+            {!showRecovery ? (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const res = onLogin(email, password);
+                  if (!res.ok) setError(res.error);
+                }}
+                className="space-y-4"
+              >
+                {error && <div className="p-3 rounded-xl bg-rose-500/15 text-rose-400 text-xs">{error}</div>}
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Email Address</label>
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={`w-full rounded-xl px-4 py-2.5 text-xs border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-slate-950 border-slate-800'}`} />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Password</label>
+                  <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={`w-full rounded-xl px-4 py-2.5 text-xs border ${isLight ? 'bg-slate-50 border-slate-300' : 'bg-slate-950 border-slate-800'}`} />
+                </div>
+                <button type="submit" className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">
+                  Sign In to Safety Portal
+                </button>
+                <button type="button" onClick={() => { setShowRecovery(true); setRecoveryStage('request'); }} className="text-xs text-indigo-400 hover:underline">
+                  Need Help / Reset Password?
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-4 text-xs">
+                <div className="flex justify-between items-center">
+                  <span className="font-bold">Password Recovery</span>
+                  <button onClick={() => setShowRecovery(false)} className="text-slate-400">Back</button>
+                </div>
+                {recoveryStage === 'request' && (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (recoveryEmail.trim().toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+                        setRecoveryStage('reset');
+                        if (gasWebAppUrl) await postToGasWebApp({ action: 'SEND_RECOVERY_ALERT', adminEmail: SUPER_ADMIN_EMAIL, portalUrl: window.location.href });
+                      } else {
+                        setRecoveryStage('blocked');
+                      }
+                    }}
+                    className="space-y-3"
+                  >
+                    <input type="email" required value={recoveryEmail} onChange={(e) => setRecoveryEmail(e.target.value)} placeholder="Enter registered email" className="w-full rounded-xl px-4 py-2.5 bg-slate-950 border border-slate-800" />
+                    <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 text-white font-semibold">Verify Account</button>
+                  </form>
+                )}
+                {recoveryStage === 'blocked' && (
+                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300">
+                    Field Users cannot reset passwords directly. Please contact Super Admin ({SUPER_ADMIN_EMAIL}).
+                  </div>
+                )}
+                {recoveryStage === 'reset' && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setUsers((prev) => prev.map((u) => (u.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase() ? { ...u, password: newPw } : u)));
+                      showToast('Super Admin password updated!');
+                      setShowRecovery(false);
+                    }}
+                    className="space-y-3"
+                  >
+                    <input type="password" required value={newPw} onChange={(e) => setNewPw(e.target.value)} placeholder="New Super Admin Password" className="w-full rounded-xl px-4 py-2.5 bg-slate-950 border border-slate-800" />
+                    <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-semibold">Update Admin Password</button>
+                  </form>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function DashboardView({ records, categories, projects, years, users, isAdmin, theme, onOpenUpload, onPreviewRecord, onDownloadRecord, onExportExcel }) {
+      const [filterYear, setFilterYear] = useState('ALL');
+      const [filterMonth, setFilterMonth] = useState('ALL');
+      const [filterProject, setFilterProject] = useState('ALL');
+      const [filterCategory, setFilterCategory] = useState('ALL');
+      const [filterUser, setFilterUser] = useState('ALL');
+      const isLight = theme === 'light';
+
+      const tooltipStyle = {
+        backgroundColor: isLight ? '#ffffff' : '#0f172a',
+        borderColor: isLight ? '#cbd5e1' : '#334155',
+        borderRadius: '12px',
+        color: isLight ? '#0f172a' : '#f8fafc',
+        fontSize: '12px',
+      };
+
+      const filtered = useMemo(() => {
+        return records.filter((r) => {
+          if (filterYear !== 'ALL' && r.year !== filterYear) return false;
+          if (filterMonth !== 'ALL' && r.month !== filterMonth) return false;
+          if (filterProject !== 'ALL' && r.project !== filterProject) return false;
+          if (filterCategory !== 'ALL' && r.category !== filterCategory) return false;
+          if (isAdmin && filterUser !== 'ALL' && r.userEmail !== filterUser) return false;
+          return true;
+        });
+      }, [records, filterYear, filterMonth, filterProject, filterCategory, filterUser, isAdmin]);
+
+      const categoryStats = useMemo(
+        () => categories.map((c) => ({ ...c, count: filtered.filter((r) => r.category === c.categoryName).length })),
+        [categories, filtered]
+      );
+      const monthData = useMemo(
+        () => MONTHS.map((m) => ({ month: m.slice(0, 3), uploads: filtered.filter((r) => r.month === m).length })),
+        [filtered]
+      );
+      const yearData = useMemo(
+        () => years.map((y) => ({ year: y, uploads: filtered.filter((r) => r.year === y).length })),
+        [years, filtered]
+      );
+      const categoryPieData = useMemo(() => {
+        const nonZero = categoryStats.filter((c) => c.count > 0);
+        return nonZero.length > 0 ? nonZero : categoryStats;
+      }, [categoryStats]);
+      const momStats = useMemo(() => {
+        const targetMonthIdx =
+          filterMonth !== 'ALL' ? MONTHS.indexOf(filterMonth) : new Date().getMonth();
+        const currMonthName = MONTHS[targetMonthIdx] || 'December';
+        const prevMonthIdx = targetMonthIdx === 0 ? 11 : targetMonthIdx - 1;
+        const prevMonthName = MONTHS[prevMonthIdx];
+
+        const currCount = filtered.filter((r) => r.month === currMonthName).length;
+        const prevCount = filtered.filter((r) => r.month === prevMonthName).length;
+        const diff = currCount - prevCount;
+        const maxVal = Math.max(currCount, prevCount, 1);
+
+        return {
+          prevLabel: `Previous (${prevMonthName.slice(0, 3)})`,
+          currLabel: `Current (${currMonthName.slice(0, 3)})`,
+          prevCount,
+          currCount,
+          diffText: `${diff >= 0 ? '+' : ''}${diff} vs prev month`,
+          prevHeightPct: prevCount === 0 ? 10 : Math.max(18, Math.round((prevCount / maxVal) * 100)),
+          currHeightPct: currCount === 0 ? 10 : Math.max(18, Math.round((currCount / maxVal) * 100)),
+        };
+      }, [filtered, filterMonth]);
+
+      return (
+        <div className="space-y-6">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h1 className="text-xl font-bold text-white">{isAdmin ? 'Executive EHS Safety Dashboard' : 'Field Safety Officer Dashboard'}</h1>
+              <p className="text-xs text-slate-400">Real-time compliance metrics and incident analytics.</p>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => onExportExcel(filtered)} className="px-3.5 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-200">Export Excel</button>
+              <button onClick={onOpenUpload} className="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">+ Upload Document</button>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-wrap gap-3">
+            {isAdmin && (
+              <select value={filterUser} onChange={(e) => setFilterUser(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200">
+                <option value="ALL">All Field Users</option>
+                {users.map((u) => <option key={u.userId} value={u.email}>{u.name}</option>)}
+              </select>
+            )}
+            <select value={filterProject} onChange={(e) => setFilterProject(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200">
+              <option value="ALL">All Projects</option>
+              {projects.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+            <select value={filterCategory} onChange={(e) => setFilterCategory(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200">
+              <option value="ALL">All Categories</option>
+              {categories.map((c) => <option key={c.categoryId} value={c.categoryName}>{c.categoryName}</option>)}
+            </select>
+            <select value={filterYear} onChange={(e) => setFilterYear(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200">
+              <option value="ALL">All Years</option>
+              {years.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+            <select value={filterMonth} onChange={(e) => setFilterMonth(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200">
+              <option value="ALL">All Months</option>
+              {MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-3">
+            <div className="bg-slate-900 border border-indigo-500/30 rounded-2xl p-4">
+              <span className="text-[11px] font-semibold text-indigo-300 uppercase">Total Reports</span>
+              <div className="text-2xl font-extrabold text-white mt-2">{filtered.length}</div>
+            </div>
+            {categoryStats.map((cat) => (
+              <div key={cat.categoryId} className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-semibold text-slate-300 truncate">{cat.categoryName}</span>
+                  <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat.color }} />
+                </div>
+                <div className="text-2xl font-extrabold text-white mt-2">{cat.count}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+              <h3 className="text-sm font-bold text-white">Incident Category Breakdown</h3>
+              <p className="text-xs text-slate-400 mb-4">Proportional share across safety categories</p>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={categoryPieData}
+                      dataKey="count"
+                      nameKey="categoryName"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={55}
+                      outerRadius={85}
+                      paddingAngle={3}
+                    >
+                      {categoryPieData.map((entry) => (
+                        <Cell key={entry.categoryId} fill={entry.color || '#6366f1'} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={tooltipStyle}
+                      itemStyle={{ color: isLight ? '#0f172a' : '#f8fafc', fontWeight: 600 }}
+                      labelStyle={{ color: '#94a3b8' }}
+                    />
+                    <Legend wrapperStyle={{ fontSize: '11px' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+              <h3 className="text-sm font-bold text-white">Month-Wise Reporting Volume</h3>
+              <p className="text-xs text-slate-400 mb-4">Compliance submissions across calendar months</p>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={monthData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#e2e8f0' : '#1e293b'} />
+                    <XAxis dataKey="month" stroke="#64748b" fontSize={11} />
+                    <YAxis allowDecimals={false} stroke="#64748b" fontSize={11} />
+                    <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: isLight ? '#0f172a' : '#f8fafc' }} labelStyle={{ color: '#94a3b8' }} />
+                    <Bar dataKey="uploads" name="Reports" fill="#6366f1" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+              <h3 className="text-sm font-bold text-white">Year-Wise Compliance Submissions</h3>
+              <p className="text-xs text-slate-400 mb-4">Multi-year archive comparison</p>
+              <div className="h-60">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={yearData}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={isLight ? '#e2e8f0' : '#1e293b'} />
+                    <XAxis dataKey="year" stroke="#64748b" fontSize={11} />
+                    <YAxis allowDecimals={false} stroke="#64748b" fontSize={11} />
+                    <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: isLight ? '#0f172a' : '#f8fafc' }} labelStyle={{ color: '#94a3b8' }} />
+                    <Bar dataKey="uploads" name="Total Files" fill="#10b981" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-white">Current Month vs. Previous Month</h3>
+                  <p className="text-xs text-slate-400">Month-over-month safety reporting comparison</p>
+                </div>
+                <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  {momStats.diffText}
+                </span>
+              </div>
+
+              <div className="h-60 pt-6 pb-2 flex items-end justify-around gap-8">
+                <div className="flex flex-col items-center flex-1 max-w-[130px] h-full justify-end">
+                  <span className="text-sm font-extrabold text-white mb-2">{momStats.prevCount}</span>
+                  <div
+                    style={{ height: `${momStats.prevHeightPct}%` }}
+                    className="w-full rounded-t-2xl bg-slate-600/80 transition-all duration-500"
+                  />
+                  <span className="text-xs font-medium text-slate-400 mt-3">{momStats.prevLabel}</span>
+                </div>
+
+                <div className="flex flex-col items-center flex-1 max-w-[130px] h-full justify-end">
+                  <span className="text-sm font-extrabold text-cyan-300 mb-2">{momStats.currCount}</span>
+                  <div
+                    style={{ height: `${momStats.currHeightPct}%` }}
+                    className="w-full rounded-t-2xl bg-gradient-to-b from-indigo-500 via-blue-500 to-cyan-400 shadow-lg shadow-cyan-500/20 transition-all duration-500"
+                  />
+                  <span className="text-xs font-bold text-cyan-300 mt-3">{momStats.currLabel}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white">Recent Filtered Compliance Records</h3>
+              <span className="text-xs text-slate-400">{filtered.length} record(s)</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-950/70 border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                    <th className="py-3 px-4">Tracking ID</th>
+                    <th className="py-3 px-4">Category</th>
+                    <th className="py-3 px-4">Project Site</th>
+                    <th className="py-3 px-4">Period</th>
+                    <th className="py-3 px-4">Submitted By</th>
+                    <th className="py-3 px-4 text-right">Quick View</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70 text-xs">
+                  {filtered.slice(0, 6).map((rec) => (
+                    <tr key={rec.recordId} className="hover:bg-slate-800/35">
+                      <td className="py-3 px-4 font-mono font-semibold text-indigo-300">{rec.trackingId}</td>
+                      <td className="py-3 px-4 text-slate-200">{rec.category}</td>
+                      <td className="py-3 px-4 text-slate-300">{rec.project}</td>
+                      <td className="py-3 px-4 text-slate-400">{rec.month} {rec.year}</td>
+                      <td className="py-3 px-4 text-slate-300">{rec.userName}</td>
+                      <td className="py-3 px-4 text-right space-x-1.5">
+                        <button onClick={() => onPreviewRecord(rec)} className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-indigo-600 text-slate-200 hover:text-white transition">View</button>
+                        <button onClick={() => onDownloadRecord(rec)} className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white transition">Download</button>
+                      </td>
+                    </tr>
+                  ))}
+                  {filtered.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-8 text-center text-slate-500 text-xs">No safety records match the selected filters.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function UploadView({ categories, projects, years, effectiveUser, rootFolderName, onUpload }) {
+      const [category, setCategory] = useState(categories[0]?.categoryName || 'Near Miss');
+      const [project, setProject] = useState(projects[0] || '');
+      const [year, setYear] = useState(years.includes('2026') ? '2026' : years[0] || '2026');
+      const [month, setMonth] = useState(MONTHS[new Date().getMonth()] || 'November');
+      const [fileObj, setFileObj] = useState(null);
+      const [submitting, setSubmitting] = useState(false);
+
+      const handleSubmit = (e) => {
+        e.preventDefault();
+        if (!fileObj) return;
+        setSubmitting(true);
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = reader.result;
+          const base64Data = typeof dataUrl === 'string' ? dataUrl.split(',')[1] : null;
+          await onUpload({
+            category,
+            project,
+            year,
+            month,
+            fileName: fileObj.name,
+            fileType: fileObj.type,
+            fileSize: `${Math.max(1, Math.round(fileObj.size / 1024))} KB`,
+            previewDataUrl: dataUrl,
+            base64Data,
+          });
+          setSubmitting(false);
+          setFileObj(null);
+        };
+        reader.readAsDataURL(fileObj);
+      };
+
+      return (
+        <div className="max-w-2xl mx-auto space-y-5">
+          <h1 className="text-xl font-bold text-white">Upload Safety Compliance Document</h1>
+          <form onSubmit={handleSubmit} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Safety Category *</label>
+                <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white">
+                  {categories.map((c) => <option key={c.categoryId} value={c.categoryName}>{c.categoryName}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Project Site *</label>
+                <select value={project} onChange={(e) => setProject(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white">
+                  {projects.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Year *</label>
+                <select value={year} onChange={(e) => setYear(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white">
+                  {years.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Month *</label>
+                <select value={month} onChange={(e) => setMonth(e.target.value)} className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-white">
+                  {MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
+                </select>
+              </div>
+            </div>
+
+            <label className="flex flex-col items-center justify-center border-2 border-dashed border-slate-700 rounded-2xl p-6 bg-slate-950/60 cursor-pointer">
+              <Icons.Upload className="w-8 h-8 text-indigo-400 mb-2" />
+              <span className="text-xs font-semibold text-slate-200">{fileObj ? fileObj.name : 'Click to select PDF, PPT, Word, Excel, Image, or Video'}</span>
+              <input type="file" required onChange={(e) => setFileObj(e.target.files?.[0] || null)} className="hidden" />
+            </label>
+
+            <div className="bg-slate-950 border border-slate-800 rounded-xl p-3 text-[11px] font-mono text-slate-300 break-all">
+              {rootFolderName} / {effectiveUser.name} / {year} / {month} / {category} / SAF-{year}-{month.slice(0, 3).toUpperCase()}-XXXX
+            </div>
+
+            <button type="submit" disabled={submitting || !fileObj} className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white">
+              {submitting ? 'Uploading to Google Drive...' : 'Upload & Archive Document'}
+            </button>
+          </form>
+        </div>
+      );
+    }
+
+    function RecordsView({ records, categories, projects, years, users, isAdmin, onPreviewRecord, onDownloadRecord, onDeleteRecord, onExportExcel }) {
+      const [search, setSearch] = useState('');
+      const [cat, setCat] = useState('ALL');
+      const [proj, setProj] = useState('ALL');
+
+      const filtered = useMemo(() => {
+        return records.filter((r) => {
+          if (cat !== 'ALL' && r.category !== cat) return false;
+          if (proj !== 'ALL' && r.project !== proj) return false;
+          if (search && !`${r.trackingId} ${r.fileName} ${r.userName}`.toLowerCase().includes(search.toLowerCase())) return false;
+          return true;
+        });
+      }, [records, cat, proj, search]);
+
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <h1 className="text-xl font-bold text-white">Compliance Records & History</h1>
+            <button onClick={() => onExportExcel(filtered)} className="px-4 py-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Export Excel ({filtered.length})</button>
+          </div>
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <input type="text" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search Tracking ID or File..." className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" />
+            <select value={proj} onChange={(e) => setProj(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200">
+              <option value="ALL">All Projects</option>
+              {projects.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+            <select value={cat} onChange={(e) => setCat(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200">
+              <option value="ALL">All Categories</option>
+              {categories.map((c) => <option key={c.categoryId} value={c.categoryName}>{c.categoryName}</option>)}
+            </select>
+          </div>
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-950/70 border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                  <th className="py-3 px-4">Tracking ID</th>
+                  <th className="py-3 px-4">Category</th>
+                  <th className="py-3 px-4">Project</th>
+                  <th className="py-3 px-4">Period</th>
+                  <th className="py-3 px-4">File</th>
+                  <th className="py-3 px-4">User</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {filtered.map((rec) => (
+                  <tr key={rec.recordId}>
+                    <td className="py-3 px-4 font-mono text-indigo-300 font-semibold">{rec.trackingId}</td>
+                    <td className="py-3 px-4">{rec.category}</td>
+                    <td className="py-3 px-4">{rec.project}</td>
+                    <td className="py-3 px-4">{rec.month} {rec.year}</td>
+                    <td className="py-3 px-4 max-w-[180px] truncate">{rec.fileName}</td>
+                    <td className="py-3 px-4">{rec.userName}</td>
+                    <td className="py-3 px-4">{rec.status}</td>
+                    <td className="py-3 px-4 text-right space-x-1 whitespace-nowrap">
+                      <button onClick={() => onPreviewRecord(rec)} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-indigo-600 text-white">View</button>
+                      <button onClick={() => onDownloadRecord(rec)} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-emerald-600 text-white">Download</button>
+                      {(isAdmin || rec.status === 'Active') && (
+                        <button onClick={() => onDeleteRecord(rec)} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-600 text-white">
+                          {isAdmin ? 'Delete' : 'Req Del'}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function ProfileView({ currentUser, records, allProjects, isAdmin }) {
+      const list = isAdmin ? allProjects : currentUser.assignedProjects;
+      return (
+        <div className="max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+          <h2 className="text-lg font-bold text-white">{currentUser.name} ({isAdmin ? 'Super Admin' : 'Field Leader'})</h2>
+          <p className="text-xs text-slate-400">{currentUser.email} • {records.length} Scoped Records</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {list.map((p) => (
+              <div key={p} className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs">{p}</div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function DeleteQueueView({ records, onApprove, onReject, onPreview }) {
+      const pending = records.filter((r) => r.status === 'Delete_Requested');
+      return (
+        <div className="space-y-4">
+          <h1 className="text-xl font-bold text-white">Delete Approval Queue ({pending.length})</h1>
+          {pending.length === 0 ? (
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">No pending deletion requests.</div>
+          ) : (
+            pending.map((rec) => (
+              <div key={rec.recordId} className="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 flex flex-wrap justify-between items-center gap-4">
+                <div className="space-y-1 text-xs">
+                  <div className="font-mono font-bold text-indigo-300">{rec.trackingId} • {rec.fileName}</div>
+                  <div className="text-slate-400">Requested by {rec.userName} ({rec.userEmail})</div>
+                  <div className="text-amber-300">Reason: {rec.deleteReason}</div>
+                </div>
+                <div className="flex gap-2">
+                  <button onClick={() => onPreview(rec)} className="px-3 py-2 rounded-xl bg-slate-800 text-xs">View</button>
+                  <button onClick={() => onReject(rec.recordId)} className="px-3 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">Reject</button>
+                  <button onClick={() => onApprove(rec.recordId)} className="px-3 py-2 rounded-xl bg-rose-600 text-xs font-semibold text-white">Approve Delete</button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      );
+    }
+
+    function UsersView({ users, setUsers, projects, gasWebAppUrl, postToGasWebApp, showToast }) {
+      const [selectedIds, setSelectedIds] = useState([]);
+      const [showForm, setShowForm] = useState(false);
+      const [editing, setEditing] = useState(null);
+      const [name, setName] = useState('');
+      const [email, setEmail] = useState('');
+      const [password, setPassword] = useState('User@123');
+      const [role, setRole] = useState('User');
+      const [assigned, setAssigned] = useState([]);
+      const [sendMail, setSendMail] = useState(true);
+
+      const sendInvites = async (recipients) => {
+        const portalUrl = gasWebAppUrl
+          ? `${window.location.origin}${window.location.pathname}?cloud=${encodeURIComponent(gasWebAppUrl)}`
+          : window.location.origin;
+        if (!gasWebAppUrl) {
+          showToast('Configure Web App URL in Backend Setup to dispatch Gmail.', 'warning');
+          return;
+        }
+        const res = await postToGasWebApp({
+          action: 'SEND_INVITATIONS',
+          portalUrl,
+          recipients: recipients.map((u) => ({
+            name: u.name,
+            email: u.email,
+            password: u.password,
+            role: u.role === 'Admin' ? 'Super Admin' : 'Field Leader',
+            assignedProjects: u.role === 'Admin' ? 'All Enterprise Projects' : u.assignedProjects.join(', '),
+          })),
+        });
+        if (res && res.ok) {
+          showToast(`Invitation email dispatched to ${recipients.length} recipient(s)!`);
+        } else {
+          showToast('Check Google Apps Script Gmail permissions & deployment.', 'warning');
+        }
+      };
+
+      return (
+        <div className="space-y-4">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <h1 className="text-xl font-bold text-white">User Management & Invitations</h1>
+            <div className="flex gap-2">
+              <button
+                onClick={() => sendInvites(users.filter((u) => selectedIds.includes(u.userId)))}
+                disabled={selectedIds.length === 0}
+                className="px-4 py-2 rounded-xl bg-emerald-600 disabled:opacity-40 text-xs font-semibold text-white"
+              >
+                Send Invitation ({selectedIds.length})
+              </button>
+              <button
+                onClick={() => {
+                  setEditing(null);
+                  setName('');
+                  setEmail('');
+                  setPassword('User@123');
+                  setRole('User');
+                  setAssigned(projects.slice(0, 1));
+                  setSendMail(true);
+                  setShowForm(true);
+                }}
+                className="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white"
+              >
+                + Add User / Admin
+              </button>
+            </div>
+          </div>
+
+          {showForm && (
+            <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const finalProj = role === 'Admin' ? ['ALL'] : assigned;
+                  if (editing) {
+                    const updated = { ...editing, name, email, password, role, assignedProjects: finalProj };
+                    setUsers((prev) => prev.map((u) => (u.userId === editing.userId ? updated : u)));
+                    setShowForm(false);
+                    if (sendMail) await sendInvites([updated]);
+                  } else {
+                    const created = { userId: `usr-${Date.now()}`, name, email, password, role, assignedProjects: finalProj, status: 'Active' };
+                    setUsers((prev) => [...prev, created]);
+                    setShowForm(false);
+                    if (sendMail) await sendInvites([created]);
+                  }
+                }}
+                className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 space-y-4 text-xs"
+              >
+                <h3 className="text-base font-bold text-white">{editing ? 'Edit Account' : 'Add New Account'}</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Full Name" className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white" />
+                  <select value={role} onChange={(e) => setRole(e.target.value)} className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white">
+                    <option value="User">Field User</option>
+                    <option value="Admin">Super Admin</option>
+                  </select>
+                  <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white" />
+                  <input required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Password" className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono" />
+                </div>
+                {role === 'User' && (
+                  <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto bg-slate-950 p-3 rounded-xl border border-slate-800">
+                    {projects.map((p) => (
+                      <label key={p} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={assigned.includes(p)}
+                          onChange={() => setAssigned((prev) => (prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p]))}
+                        />
+                        <span className="truncate">{p}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <label className="flex items-center gap-2 text-emerald-300">
+                  <input type="checkbox" checked={sendMail} onChange={(e) => setSendMail(e.target.checked)} />
+                  <span>Send automated Gmail welcome & credentials email immediately</span>
+                </label>
+                <div className="flex justify-end gap-2">
+                  <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 rounded-xl bg-slate-800">Cancel</button>
+                  <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 font-semibold text-white">Save</button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="bg-slate-950/70 border-b border-slate-800 text-[11px] uppercase text-slate-400">
+                  <th className="py-3 px-4">
+                    <input
+                      type="checkbox"
+                      checked={users.length > 0 && selectedIds.length === users.length}
+                      onChange={() => setSelectedIds(selectedIds.length === users.length ? [] : users.map((u) => u.userId))}
+                    />
+                  </th>
+                  <th className="py-3 px-4">Name</th>
+                  <th className="py-3 px-4">Role</th>
+                  <th className="py-3 px-4">Email</th>
+                  <th className="py-3 px-4">Password</th>
+                  <th className="py-3 px-4">Projects</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800">
+                {users.map((u) => (
+                  <tr key={u.userId}>
+                    <td className="py-3 px-4">
+                      <input
+                        type="checkbox"
+                        checked={selectedIds.includes(u.userId)}
+                        onChange={() => setSelectedIds((prev) => (prev.includes(u.userId) ? prev.filter((x) => x !== u.userId) : [...prev, u.userId]))}
+                      />
+                    </td>
+                    <td className="py-3 px-4 font-semibold text-white">{u.name}</td>
+                    <td className="py-3 px-4">{u.role}</td>
+                    <td className="py-3 px-4">{u.email}</td>
+                    <td className="py-3 px-4 font-mono">{u.password}</td>
+                    <td className="py-3 px-4">{u.role === 'Admin' ? 'All Projects' : u.assignedProjects.join(', ')}</td>
+                    <td className="py-3 px-4 text-right space-x-1">
+                      <button
+                        onClick={() => {
+                          setEditing(u);
+                          setName(u.name);
+                          setEmail(u.email);
+                          setPassword(u.password);
+                          setRole(u.role);
+                          setAssigned(u.assignedProjects);
+                          setSendMail(false);
+                          setShowForm(true);
+                        }}
+                        className="px-2.5 py-1 rounded bg-slate-800 hover:bg-indigo-600 text-white"
+                      >
+                        Edit
+                      </button>
+                      {u.role !== 'Admin' && (
+                        <button onClick={() => setUsers((prev) => prev.filter((x) => x.userId !== u.userId))} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-600 text-white">
+                          Del
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      );
+    }
+
+    function CategoriesView({ categories, setCategories, records, showToast }) {
+      const [name, setName] = useState('');
+      const [color, setColor] = useState('#6366f1');
+      return (
+        <div className="max-w-2xl mx-auto space-y-4">
+          <h1 className="text-xl font-bold text-white">Dynamic Category Master</h1>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name.trim()) return;
+              setCategories((prev) => [...prev, { categoryId: `cat-${Date.now()}`, categoryName: name.trim(), status: 'Active', color }]);
+              setName('');
+              showToast('Category added!');
+            }}
+            className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex gap-2"
+          >
+            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="New Category Name" className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white" />
+            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="w-10 h-9 rounded bg-slate-950" />
+            <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">Add</button>
+          </form>
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800">
+            {categories.map((c) => (
+              <div key={c.categoryId} className="p-4 flex justify-between items-center text-xs">
+                <span className="flex items-center gap-2 font-bold text-white">
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: c.color }} />
+                  {c.categoryName}
+                </span>
+                <button
+                  onClick={() => {
+                    if (records.some((r) => r.status !== 'Deleted' && r.category === c.categoryName)) {
+                      return showToast('Category has active records.', 'warning');
+                    }
+                    setCategories((prev) => prev.filter((x) => x.categoryId !== c.categoryId));
+                  }}
+                  className="px-3 py-1 rounded bg-slate-800 hover:bg-rose-600 text-white"
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    function ProjectsYearsView({ projects, setProjects, years, setYears, users, setUsers, records, setRecords, showToast }) {
+      const [newProj, setNewProj] = useState('');
+      const [newYear, setNewYear] = useState('');
+      return (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div className="lg:col-span-2 space-y-4">
+            <h2 className="text-lg font-bold text-white">Projects Master</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newProj.trim()) return;
+                setProjects((p) => [...p, newProj.trim()]);
+                setNewProj('');
+                showToast('Project added!');
+              }}
+              className="flex gap-2"
+            >
+              <input required value={newProj} onChange={(e) => setNewProj(e.target.value)} placeholder="New Project Site" className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">Add Project</button>
+            </form>
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800">
+              {projects.map((p) => (
+                <div key={p} className="p-3.5 flex justify-between items-center text-xs">
+                  <span className="font-semibold text-white">{p}</span>
+                  <button
+                    onClick={() => {
+                      setProjects((prev) => prev.filter((x) => x !== p));
+                      setUsers((prev) => prev.map((u) => ({ ...u, assignedProjects: u.assignedProjects.filter((ap) => ap !== p) })));
+                    }}
+                    className="px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-600 text-white"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-4">
+            <h2 className="text-lg font-bold text-white">Years Master</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!/^\d{4}$/.test(newYear.trim())) return;
+                setYears((y) => [...new Set([...y, newYear.trim()])].sort());
+                setNewYear('');
+                showToast('Year added!');
+              }}
+              className="flex gap-2"
+            >
+              <input required maxLength={4} value={newYear} onChange={(e) => setNewYear(e.target.value)} placeholder="YYYY" className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">Add</button>
+            </form>
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800">
+              {years.map((y) => (
+                <div key={y} className="p-3.5 flex justify-between items-center text-xs">
+                  <span className="font-bold text-white">{y}</span>
+                  <button onClick={() => setYears((prev) => prev.filter((x) => x !== y))} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-rose-600 text-white">Delete</button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function BackendSetupView({ users, categories, projects, years, records, gasWebAppUrl, setGasWebAppUrl, rootFolderName, setRootFolderName, syncStateToCloud, pullFromCloud, showToast }) {
+      const [urlInput, setUrlInput] = useState(gasWebAppUrl);
+      const [folderInput, setFolderInput] = useState(rootFolderName);
+      const shareUrl = gasWebAppUrl ? `${window.location.origin}${window.location.pathname}?cloud=${encodeURIComponent(gasWebAppUrl)}` : '';
+
+      return (
+        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+          <h1 className="text-xl font-bold text-white">Google Drive & Live Cloud Sync Setup</h1>
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setGasWebAppUrl(urlInput.trim());
+              setRootFolderName(folderInput.trim() || 'Safety_Cloud_Repository');
+              if (urlInput.trim()) {
+                await syncStateToCloud({ users, categories, projects, years, records });
+                showToast('Connected & pushed live state to Google Cloud!');
+                setTimeout(() => pullFromCloud(true, true), 2500);
+              }
+            }}
+            className="grid grid-cols-1 md:grid-cols-3 gap-3"
+          >
+            <input value={folderInput} onChange={(e) => setFolderInput(e.target.value)} placeholder="Root Folder Name" className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" />
+            <input type="url" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} placeholder="https://script.google.com/macros/s/.../exec" className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white" />
+            <button type="submit" className="px-4 py-2 rounded-xl bg-indigo-600 text-xs font-semibold text-white">Save & Push Live</button>
+          </form>
+
+          {shareUrl && (
+            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-4 flex flex-wrap justify-between items-center gap-3">
+              <span className="text-xs font-mono text-emerald-300 truncate flex-1">{shareUrl}</span>
+              <button
+                onClick={async () => {
+                  await copyTextToClipboard(shareUrl);
+                  showToast('Shareable Live User Link copied!');
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white"
+              >
+                Copy User Link
+              </button>
+            </div>
+          )}
+
+          <pre className="bg-slate-950 border border-slate-800 rounded-xl p-4 text-[11px] font-mono text-emerald-300 max-h-80 overflow-auto">
+            {JSON.stringify({ users_count: users.length, records_count: records.length, records }, null, 2)}
+          </pre>
+        </div>
+      );
+    }
+
+    function PdfCanvasViewer({ dataUrl }) {
+      const containerRef = useRef(null);
+      const [status, setStatus] = useState('loading');
+
+      useEffect(() => {
+        let cancelled = false;
+        async function renderPdf() {
+          if (!dataUrl || !window.pdfjsLib || !containerRef.current) {
+            setStatus('error');
+            return;
+          }
+          try {
+            setStatus('loading');
+            containerRef.current.innerHTML = '';
+            const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+
+            const pdf = await window.pdfjsLib.getDocument({ data: bytes }).promise;
+            if (cancelled) return;
+
+            for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+              const page = await pdf.getPage(pageNum);
+              if (cancelled) return;
+              const viewport = page.getViewport({ scale: 1.35 });
+              const canvas = document.createElement('canvas');
+              const ctx = canvas.getContext('2d');
+              canvas.width = viewport.width;
+              canvas.height = viewport.height;
+              canvas.className = 'mx-auto mb-4 rounded-lg shadow-lg max-w-full h-auto bg-white';
+              containerRef.current.appendChild(canvas);
+              await page.render({ canvasContext: ctx, viewport }).promise;
+            }
+            if (!cancelled) setStatus('done');
+          } catch {
+            if (!cancelled) setStatus('error');
+          }
+        }
+        renderPdf();
+        return () => {
+          cancelled = true;
+        };
+      }, [dataUrl]);
+
+      return (
+        <div className="w-full h-[70vh] overflow-y-auto p-3 bg-slate-900/60 rounded-xl">
+          {status === 'loading' && (
+            <div className="text-center text-xs text-indigo-300 py-10">Rendering PDF pages...</div>
+          )}
+          {status === 'error' && (
+            <div className="text-center text-xs text-amber-300 py-10">
+              Unable to render inline PDF preview. Click <strong>Download</strong> or <strong>Open in Drive</strong> above.
+            </div>
+          )}
+          <div ref={containerRef} />
+        </div>
+      );
+    }
+
+    function PreviewModal({ record, onClose, onDownload }) {
+      const ext = (record.fileName || '').split('.').pop().toLowerCase();
+      const isImg =
+        record.fileType?.startsWith('image/') ||
+        ['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext);
+      const isPdf = record.fileType === 'application/pdf' || ext === 'pdf';
+      const isVideo =
+        record.fileType?.startsWith('video/') ||
+        ['mp4', 'webm', 'mov', 'avi', 'mkv'].includes(ext);
+      const isOffice = ['ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx', 'csv'].includes(ext);
+
+      const cleanId = sanitizeDriveId(record.driveFileId, record.driveViewUrl);
+      const drivePreview = cleanId
+        ? `https://drive.google.com/file/d/${cleanId}/preview`
+        : record.driveViewUrl || '';
+      const gviewFallbackUrl = cleanId
+        ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(
+            `https://drive.google.com/uc?export=download&id=${cleanId}`
+          )}`
+        : '';
+
+      return (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3 border-b border-slate-800 flex justify-between items-center gap-2">
+              <span className="font-mono text-xs font-bold text-indigo-300 truncate">{record.trackingId} • {record.fileName}</span>
+              <div className="flex gap-2 shrink-0">
+                {drivePreview && (
+                  <a
+                    href={drivePreview.replace('/preview', '/view')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-xl bg-indigo-600 text-xs font-semibold text-white"
+                  >
+                    Open in Drive
+                  </a>
+                )}
+                <button onClick={onDownload} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Download</button>
+                <button onClick={onClose} className="px-3 py-1.5 rounded-xl bg-slate-800 text-xs text-white">Close</button>
+              </div>
+            </div>
+            <div className="flex-1 bg-slate-950 p-4 overflow-auto flex items-center justify-center min-h-[360px]">
+              {record.previewDataUrl && isImg ? (
+                <img src={record.previewDataUrl} alt={record.fileName} className="max-h-[70vh] rounded-xl object-contain" />
+              ) : record.previewDataUrl && isVideo ? (
+                <video src={record.previewDataUrl} controls autoPlay className="max-h-[70vh] w-full rounded-xl bg-black" />
+              ) : record.previewDataUrl && isPdf ? (
+                <PdfCanvasViewer dataUrl={record.previewDataUrl} />
+              ) : drivePreview ? (
+                <iframe
+                  src={isOffice && gviewFallbackUrl ? gviewFallbackUrl : drivePreview}
+                  title={record.fileName}
+                  className="w-full h-[70vh] rounded-xl bg-white"
+                  allow="autoplay; fullscreen"
+                />
+              ) : (
+                <div className="text-xs text-slate-300 space-y-2 text-center">
+                  <div className="text-amber-300 font-semibold">Google Drive Preview Link Syncing...</div>
+                  <div><strong>File:</strong> {record.fileName}</div>
+                  <div><strong>Project:</strong> {record.project}</div>
+                  <div><strong>Google Drive Path:</strong> {record.drivePath}</div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
